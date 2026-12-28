@@ -40,7 +40,7 @@ class Page(HTMLParser):
             self.liens.append(a["href"])
             m = re.search(r"/joueur/\d+-([a-z0-9-]+)", a["href"])
             if m and self.poste:
-                self.joueurs.setdefault(m.group(1), self.poste)
+                self.joueurs.setdefault(re.sub(r"-\d+$", "", m.group(1)), self.poste)
         if tag == "img":
             src = a.get("data-src") or a.get("src", "")
             self.images.append((a.get("alt", ""), src, a.get("class", "")))
@@ -56,6 +56,8 @@ def effectif(club, anciens):
     if len(p.joueurs) < 30:
         print(f"  {club} : page LNR illisible, ancien effectif conservé")
         return anciens
+    for j in anciens:
+        j["n"] = re.sub(r" \d+$", "", j["n"])
     avant = {slug(j["n"]): j for j in anciens}
     photos = {slug(alt): src for alt, src, cl in p.images if "player-img" in cl and "cdn.lnr.fr/joueur/" in src}
     noms = {slug(alt): alt for alt, src, cl in p.images if "player-img" in cl}
