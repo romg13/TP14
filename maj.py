@@ -26,7 +26,7 @@ def lire_json(url):
     except ValueError: return {}
 
 def existe(url):
-    return subprocess.run(["curl", "-sfIL", "--max-time", "15", "-A", "Mozilla/5.0", "-o", "/dev/null", url]).returncode == 0
+    return subprocess.run(["curl", "-sfIL", "--max-time", "15", "-A", UA, "-o", "/dev/null", url]).returncode == 0
 
 def charger(nom):
     f = ICI / nom
@@ -39,7 +39,8 @@ def ecrire(nom, data):
 def top14():
     data = charger("lnr_index.json")
     for club in top.SITES:
-        anciens = [j for j in data["clubs"].get(club, []) if j["p"] != "Entraîneur"]
+        # une photo de secours est retirée ici puis remise par completer(), avec son étiquette
+        anciens = [dict(j, u="") if j.get("s") else j for j in data["clubs"].get(club, []) if j["p"] != "Entraîneur"]
         liste = top.effectif(club, anciens)
         top.chercher_photos(club, [j for j in liste if not j["u"]])
         nom = COACHS[club]
@@ -77,7 +78,7 @@ def ligue1():
                 j = joueurs.get(i)
                 if j:
                     nom = f'{j.get("firstName") or ""} {j.get("lastName") or ""}'.strip()
-                    liste.append({"n": nom, "u": vraie_photo(j.get("assets")), "p": poste})
+                    liste.append({"n": nom, "u": vraie_photo(j.get("assets")), "p": poste, "a": (j.get("birthDate") or "")[:4]})
         m = r.get("manager") or {}
         nom = (f'{m.get("firstName") or ""} {m.get("lastName") or ""}'.strip() or m.get("name", "")) if isinstance(m, dict) else str(m)
         if nom:
@@ -113,7 +114,7 @@ class Effectif(HTMLParser):
 
 def uefa():
     data = charger("uefa.json")
-    page = lire(UEFA + "/uefaeuropaleague/clubs/", "Mozilla/5.0")
+    page = lire(UEFA + "/uefaeuropaleague/clubs/")
     liens, avant = [], ""
     for href, num, nom in re.findall(r'href="(/uefaeuropaleague/clubs/(\d+)--([a-z0-9-]+)/)"', page):
         if any(l[1] == num for l in liens): continue
@@ -123,7 +124,7 @@ def uefa():
     if len(liens) < 30: return data
     neuf = {"date": AUJ, "clubs": {}, "noms": {}}
     for href, num, cle in liens:
-        html = lire(UEFA + href + "squad/", "Mozilla/5.0")
+        html = lire(UEFA + href + "squad/")
         liste = Effectif(html).liste
         titre = re.search(r"<title>\s*([^|<]+?)\s*\|", html)
         vus = {slug(j["n"]) + j["p"]: j for j in data["clubs"].get(cle, [])}
@@ -140,48 +141,59 @@ def uefa():
     return neuf
 
 # ---------- Photos manquantes ----------
+# Un homonyme en direct serait pire qu'une absence : en plus du nom, il faut pour un joueur
+# son année de naissance (si connue) ou le nom de son club.
 def mots(s): return set(slug(s).split("-"))
+GENERIQUES = {"fc", "rc", "ac", "as", "sc", "club", "stade", "olympique", "de", "sporting", "athletic", "united", "city", "real"}
 
-def wikipedia(nom, sport):
+def meme_personne(texte, qui):
+    if qui["coach"]: return True
+    if qui["annee"]: return qui["annee"] in texte
+    return bool((mots(qui["club"]) - GENERIQUES) & mots(texte))
+
+def wikipedia(nom, sport, qui):
     for lang in ("fr", "en"):
         r = lire_json(f"https://{lang}.wikipedia.org/w/api.php?action=query&format=json&generator=search&gsrlimit=4"
                       f"&gsrsearch={quote(nom + ' ' + sport)}&prop=pageimages%7Cextracts&piprop=thumbnail&pithumbsize=600"
                       "&exintro=1&explaintext=1&exlimit=max")
         for p in sorted(r.get("query", {}).get("pages", {}).values(), key=lambda p: p.get("index", 9)):
             titre = re.sub(r"\s*\(.*\)", "", p.get("title", ""))
-            texte = p.get("extract", "")[:400].lower()
-            # même nom ET article parlant du bon sport : évite les homonymes
-            sport_ok = "rugby" in texte if sport == "rugby" else ("football" in texte and "rugby" not in texte)
-            if mots(nom) <= mots(titre) and sport_ok and p.get("thumbnail"):
+            texte = p.get("extract", "")[:1500]
+            debut = texte[:400].lower()
+            sport_ok = "rugby" in debut if sport == "rugby" else ("football" in debut and "rugby" not in debut)
+            if mots(nom) <= mots(titre) and sport_ok and meme_personne(texte, qui) and p.get("thumbnail"):
                 return p["thumbnail"]["source"]
         time.sleep(.2)
     return ""
 
-def thesportsdb(nom, sport):
+def thesportsdb(nom, sport, qui):
     voulu = "Rugby" if sport == "rugby" else "Soccer"
     time.sleep(2.1)                            # clé gratuite : 30 requêtes par minute
     for p in lire_json("https://www.thesportsdb.com/api/v1/json/123/searchplayers.php?p=" + quote(nom)).get("player") or []:
-        if p.get("strSport") == voulu and mots(nom) == mots(p.get("strPlayer", "")):
+        fiche = f'{p.get("dateBorn") or ""} {p.get("strTeam") or ""}'
+        if p.get("strSport") == voulu and mots(nom) == mots(p.get("strPlayer", "")) and meme_personne(fiche, qui):
             return p.get("strCutout") or p.get("strThumb") or ""
     return ""
 
-def allrugby(nom, sport):
+def allrugby(nom, sport, qui):
     if sport != "rugby": return ""
     s = slug(nom)
-    m = re.search(rf"https://all\.rugby/photos/[^\"' ]+/{s}_[0-9a-f]+\.webp", lire("https://all.rugby/player/" + s, "Mozilla/5.0"))
-    return m.group(0) if m else ""
+    page = lire("https://all.rugby/player/" + s, "Mozilla/5.0")
+    m = re.search(rf"https://all\.rugby/photos/[^\"' ]+/{s}_[0-9a-f]+\.webp", page)
+    return m.group(0) if m and meme_personne(page, qui) else ""
 
 def completer(data, ancien, sport):
     connu = {slug(j["n"]): j for l in ancien["clubs"].values() for j in l if j.get("u") and j.get("s")}
     sources = [("Wikipédia", wikipedia), ("All.Rugby", allrugby), ("TheSportsDB", thesportsdb)]
-    for liste in data["clubs"].values():
+    for club, liste in data["clubs"].items():
         for j in liste:
+            qui = {"coach": j["p"] == "Entraîneur", "annee": j.pop("a", ""), "club": club}
             if j["u"]: continue
             if slug(j["n"]) in connu:
                 j["u"], j["s"] = connu[slug(j["n"])]["u"], connu[slug(j["n"])]["s"]
                 continue
             for nom_source, chercher in sources:
-                u = chercher(j["n"], sport)
+                u = chercher(j["n"], sport, qui)
                 if u:
                     j["u"], j["s"] = u, nom_source
                     print(f"  photo {nom_source} : {j['n']}")
