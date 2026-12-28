@@ -1,0 +1,31 @@
+== https://www.uefa.com/uefaeuropaleague/clubs/ [Mozilla/5.0]
+code=000 taille=0 err=HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+grep: p.html: No such file or directory
+grep: p.html: No such file or directory
+liens=0 avatars=0
+== https://www.uefa.com/uefaeuropaleague/clubs/ [Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36]
+code=000 taille=0 err=HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+grep: p.html: No such file or directory
+grep: p.html: No such file or directory
+liens=0 avatars=0
+== https://www.uefa.com/uefaeuropaleague/clubs/ [TP14-effectifs/4.0]
+code=200 taille=17576 err=
+liens=76 avatars=4
+== https://www.uefa.com/uefaeuropaleague/clubs/5312--lyon/squad/ [Mozilla/5.0]
+code=000 taille=0 err=HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+liens=76 avatars=4
+== https://www.uefa.com/uefaeuropaleague/clubs/5312--lyon/squad/ [Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36]
+code=000 taille=0 err=HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+liens=76 avatars=4
+== https://www.uefa.com/uefaeuropaleague/clubs/5312--lyon/squad/ [TP14-effectifs/4.0]
+code=200 taille=17286 err=
+liens=1 avatars=54
+== https://comp.uefa.com/v2/teams?teamIds=5312 [Mozilla/5.0]
+code=200 taille=597 err=
+liens=0 avatars=0
+== https://comp.uefa.com/v2/teams?teamIds=5312 [Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36]
+code=200 taille=597 err=
+liens=0 avatars=0
+== https://comp.uefa.com/v2/teams?teamIds=5312 [TP14-effectifs/4.0]
+code=200 taille=597 err=
+liens=0 avatars=0
