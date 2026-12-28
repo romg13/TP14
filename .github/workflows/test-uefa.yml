@@ -1,0 +1,23 @@
+name: test uefa
+on:
+  push:
+    paths: [".github/workflows/test-uefa.yml"]
+permissions:
+  contents: write
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          B="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
+          for url in https://www.uefa.com/uefaeuropaleague/clubs/ https://www.uefa.com/uefaeuropaleague/clubs/5312--lyon/squad/ "https://comp.uefa.com/v2/teams?teamIds=5312"; do
+            for a in "Mozilla/5.0" "$B" "TP14-effectifs/4.0"; do
+              echo "== $url [$a]"
+              curl -sL --compressed --max-time 30 -A "$a" -H "Accept: text/html" -H "Accept-Language: en" -o p.html -w "code=%{http_code} taille=%{size_download} err=%{errormsg}\n" "$url"
+              echo "liens=$(grep -o '/uefaeuropaleague/clubs/[0-9]*--[a-z0-9-]*/' p.html | sort -u | wc -l) avatars=$(grep -o '<pk-avatar' p.html | wc -l)"
+            done
+          done > test-uefa.txt 2>&1
+          rm p.html
+          git config user.name maj-auto; git config user.email actions@users.noreply.github.com
+          git add test-uefa.txt; git commit -qm test; git push
