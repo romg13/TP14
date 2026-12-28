@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Effectifs, entraîneurs et photos : Top 14 (LNR), Ligue 1 (ligue1.com), Europa League (uefa.com).
 Photo manquante : site du club (Top 14), Wikipédia, TheSportsDB, All.Rugby."""
-import json, re, time, datetime, subprocess
+import html as entites, json, re, time, datetime, subprocess
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import quote
@@ -136,7 +136,7 @@ def uefa():
         elif not any(j["p"] == "Entraîneur" for j in liste):
             print(f"  {cle} : entraîneur non trouvé")
         neuf["clubs"][cle] = liste
-        neuf["noms"][cle] = titre.group(1) if titre else cle
+        neuf["noms"][cle] = entites.unescape(titre.group(1)) if titre else cle
         time.sleep(1)
     return neuf
 
