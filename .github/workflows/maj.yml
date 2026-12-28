@@ -2,18 +2,22 @@ name: Mise à jour des effectifs
 on:
   schedule:
     - cron: "0 5 * * *"   # chaque jour à 5 h UTC
-  workflow_dispatch:       # bouton « Run workflow »
+  workflow_dispatch:
+  push:
+    paths: ["maj.py", "maj_top14.py", ".github/workflows/maj.yml"]
 permissions:
   contents: write
+concurrency: maj
 jobs:
   maj:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - run: python3 maj_top14.py
+      - run: python3 -u maj.py 2>&1 | tee journal.txt
       - run: |
           git config user.name "maj-auto"
           git config user.email "actions@users.noreply.github.com"
-          git add lnr_index.json
+          git add -A -- '*.json' rapport.md journal.txt
           git diff --cached --quiet || git commit -m "Effectifs à jour"
-          git push
+          git pull --rebase && git push
