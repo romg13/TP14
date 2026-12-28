@@ -54,7 +54,7 @@ API = "https://ma-api.ligue1.fr/"
 def vraie_photo(assets):
     for cle in ("bustPictures", "facePictures"):
         u = (assets or {}).get(cle, {}).get("large", "")
-        if "/players/" in u: return u      # les silhouettes par défaut sont ailleurs
+        if "/players/" in u and "defaultAssets" not in u: return u      # pas les silhouettes grises
     return ""
 
 def ligue1():
@@ -79,6 +79,7 @@ def ligue1():
                 if j:
                     nom = f'{j.get("firstName") or ""} {j.get("lastName") or ""}'.strip()
                     liste.append({"n": nom, "u": vraie_photo(j.get("assets")), "p": poste, "a": (j.get("birthDate") or "")[:4]})
+                    if j.get("jerseyNumber"): liste[-1]["no"] = j["jerseyNumber"]
         m = r.get("manager") or {}
         nom = (f'{m.get("firstName") or ""} {m.get("lastName") or ""}'.strip() or m.get("name", "")) if isinstance(m, dict) else str(m)
         if nom:
@@ -100,14 +101,22 @@ class Effectif(HTMLParser):
     def __init__(self, html):
         super().__init__()
         self.liste, self.role, self.titre = [], "", False
+        self.dans_numero, self.numero = False, None
         self.feed(html)
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         if tag == "h2" and "squadlist--role" in (a.get("class") or ""):
             self.titre = True
+        elif tag == "span" and "squad--player-num" in (a.get("class") or ""):
+            self.dans_numero, self.numero = True, None
         elif tag == "pk-avatar" and self.role and a.get("alt"):
             self.liste.append({"n": a["alt"].strip(), "u": a.get("src") or "", "p": self.role})
+            if self.numero and self.role != "Entraîneur": self.liste[-1]["no"] = self.numero
+            self.numero = None
     def handle_data(self, d):
+        if self.dans_numero and d.strip():
+            self.numero = int(d.strip()) if d.strip().isdigit() else None
+            self.dans_numero = False
         if self.titre and d.strip():
             self.role = ROLES.get(d.strip().lower(), d.strip())
             self.titre = False
