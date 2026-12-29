@@ -1,11 +1,6 @@
 Ligue 1 : 18 clubs (saison 2026)
-  photo TheSportsDB : Adnane Kharroubi
-  photo TheSportsDB : Nassim Laarej
-  photo TheSportsDB : Alidu Seidu
-  photo TheSportsDB : Noah Donkor
-  photo Wikipédia : Noah Edjouma
 Europa League : 36 clubs
-# Mise à jour du 2026-12-28
+# Mise à jour du 2026-12-29
 
 ## Top 14
 14 clubs, 814 personnes, 6 sans photo.
